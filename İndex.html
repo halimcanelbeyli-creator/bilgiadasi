@@ -1,0 +1,158 @@
+const QUIZ_BANK = {
+  ilkokul: [
+    { q: "Hangi gezegen Güneş'e en yakındır?", opts: ["Mars", "Merkür", "Venüs"], ans: 1 },
+    { q: "Hangisi bir canlı değildir?", opts: ["Ağaç", "Taş", "Kedi"], ans: 1 },
+    { q: "3 saat kaç dakikadır?", opts: ["120", "180", "210"], ans: 1 }
+  ],
+  ortaokul: [
+    { q: "Hücrenin enerji santrali olarak bilinen yapı hangisidir?", opts: ["Ribozom", "Mitokondri", "Koful"], ans: 1 },
+    { q: "Eşit kenarlı bir üçgenin her bir iç açısı kaç derecedir?", opts: ["45°", "60°", "90°"], ans: 1 },
+    { q: "Suyun donma noktası normal atmosfer basıncında kaç °C'dir?", opts: ["-10 °C", "0 °C", "100 °C"], ans: 1 }
+  ],
+  lise: [
+    { q: "Türev, geometrik olarak fonksiyon grafiğinin neyini verir?", opts: ["Alanını", "Teğet eğimini", "Asimptotunu"], ans: 1 },
+    { q: "DNA molekülünde adenin (A) bazının karşısına hangi baz gelir?", opts: ["Guanin (G)", "Timin (T)", "Sitozin (C)"], ans: 1 },
+    { q: "SI birim sisteminde kuvvet birimi nedir?", opts: ["Joule", "Newton", "Pascal"], ans: 1 }
+  ],
+  universite: [
+    { q: "Oyunlaştırmada kullanıcıyı tutan temel içsel motivasyon unsurlarından biri hangisidir?", opts: ["Rastgele reklam", "Özerklik ve ustalık", "Zorunlu bekleme"], ans: 1 },
+    { q: "SEO'da canonical etiketi ne işe yarar?", opts: ["Sayfa hızını sıfırlar", "Asıl URL'yi belirtir", "SSL üretir"], ans: 1 },
+    { q: "İlişkisel veritabanlarında foreign key ne sağlar?", opts: ["Görsel sıkıştırma", "Referans bütünlüğü", "CSS üretimi"], ans: 1 }
+  ]
+};
+
+const LEVEL_TITLES = ["Ada Çırağı", "Kaşif", "Kule Mimarı", "Bilge", "Ada Ustası"];
+
+const REWARDS = [
+  { id: "frame", name: "Altın Kule Çerçevesi", cost: 100 },
+  { id: "boost", name: "Odak Çarpanı (+25 XP)", cost: 150 },
+  { id: "cert", name: "Final Sunum Rozeti", cost: 220 }
+];
+
+state.points = 120;
+state.quizIndex = 0;
+state.quizCorrectCount = 0;
+state.sessionsDone = 0;
+state.unlockedRewards = [];
+
+function getLevelInfo() {
+  const lvl = Math.floor(state.xp / 150) + 1;
+  const title = LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, lvl - 1)];
+  const currentInLvl = state.xp % 150;
+  return { lvl, title, progressPct: Math.round((currentInLvl / 150) * 100) };
+}
+
+function addPointsAndXp(pts, xpGain) {
+  state.points = Math.max(0, state.points + pts);
+  state.xp += xpGain;
+  if (el("xpVal")) el("xpVal").textContent = state.xp;
+  if (el("pointsVal")) el("pointsVal").textContent = state.points;
+  renderLevelBar();
+  renderQuests();
+  renderTower();
+  renderBadges();
+  renderLeaderboard();
+}
+
+function renderLevelBar() {
+  const info = getLevelInfo();
+  if (el("levelBadge")) {
+    el("levelBadge").textContent = `Sv. ${info.lvl} — ${info.title} (%${info.progressPct})`;
+  }
+}
+
+function renderQuests() {
+  const list = el("questList");
+  if (!list) return;
+  const quests = [
+    { label: "1 Odak Seansı Tamamla", done: state.sessionsDone >= 1, reward: "+30 Puan" },
+    { label: "2 Quiz Sorusu Doğru Bil", done: state.quizCorrectCount >= 2, reward: "+40 Puan" },
+    { label: "1 Ödül Kilidini Aç", done: state.unlockedRewards.length >= 1, reward: "+25 XP" }
+  ];
+  list.innerHTML = quests
+    .map(
+      (q) =>
+        `<div class="quest-item ${q.done ? "done" : ""}">
+          <span>${q.done ? "✅" : "⬜"} ${q.label}</span>
+          <strong>${q.reward}</strong>
+        </div>`
+    )
+    .join("");
+}
+
+function renderRewards() {
+  const box = el("rewardList");
+  if (!box) return;
+  box.innerHTML = "";
+  REWARDS.forEach((r) => {
+    const owned = state.unlockedRewards.includes(r.id);
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.disabled = owned || state.points < r.cost;
+    btn.textContent = owned
+      ? `${r.name} — Açıldı`
+      : `${r.name} (${r.cost} Puan)`;
+    btn.onclick = () => {
+      if (owned || state.points < r.cost) return;
+      state.points -= r.cost;
+      state.unlockedRewards.push(r.id);
+      if (r.id === "boost") state.xp += 25;
+      if (r.id === "frame" && el("towerSvg")) {
+        el("towerSvg").style.outline = "3px solid #f59e0b";
+        el("towerSvg").style.borderRadius = "12px";
+      }
+      renderRewards();
+      addPointsAndXp(0, 0);
+    };
+    box.appendChild(btn);
+  });
+}
+
+function renderQuiz() {
+  const bank = QUIZ_BANK[state.level];
+  const idxInBank = state.quizIndex % bank.length;
+  const qData = bank[idxInBank];
+
+  el("quizQuestion").textContent = `Soru ${idxInBank + 1}/${bank.length}: ${qData.q}`;
+  el("quizFeedback").textContent = "";
+  const optsEl = el("quizOptions");
+  optsEl.innerHTML = "";
+
+  qData.opts.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.textContent = opt;
+    btn.onclick = () => {
+      optsEl.querySelectorAll(".opt").forEach((b) => (b.disabled = true));
+      state.quizIndex += 1;
+      if (idx === qData.ans) {
+        btn.classList.add("ok");
+        state.quizSolved = true;
+        state.quizCorrectCount += 1;
+        addPointsAndXp(30, 40);
+        el("quizFeedback").textContent = "Doğru! +30 Puan ve +40 XP eklendi.";
+      } else {
+        btn.classList.add("no");
+        optsEl.children[qData.ans].classList.add("ok");
+        el("quizFeedback").textContent = "Yanlış seçim. Doğru cevap işaretlendi.";
+      }
+      const nextBtn = document.createElement("button");
+      nextBtn.className = "action";
+      nextBtn.style.marginTop = "8px";
+      nextBtn.textContent = "Sonraki Soru";
+      nextBtn.onclick = renderQuiz;
+      optsEl.appendChild(nextBtn);
+    };
+    optsEl.appendChild(btn);
+  });
+}
+
+const origCompleteSession = completeSession;
+completeSession = function (xpGain = 50) {
+  state.sessionsDone += 1;
+  state.points += 50;
+  origCompleteSession(xpGain);
+  renderLevelBar();
+  renderQuests();
+  renderRewards();
+};
