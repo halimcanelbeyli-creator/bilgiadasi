@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EA Sports: Pulse Arena — Oyunlaştırma Final Projesi</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --card: #141923;
+    --card2: #1c2331;
+    --border: #2a3447;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 40px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0b0e14 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px;
+  }
+  .container { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .header-top {
+    display: flex; flex-wrap: wrap; justify-content: space-between;
+    align-items: center; gap: 16px;
+  }
+  .brand h1 { font-size: 1.6rem; letter-spacing: 0.5px; }
+  .brand h1 span { color: var(--accent); }
+  .brand p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+  .hud { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pill {
+    background: var(--card2); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 999px; font-size: 0.85rem;
+    font-weight: 600; display: flex; align-items: center; gap: 6px;
+  }
+  .pill.coin { border-color: var(--gold); color: var(--gold); }
+  .pill.xp { border-color: var(--accent); color: var(--accent); }
+  .pill.streak { border-color: var(--red); color: #fb923c; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 16px; }
+  nav button {
+    background: var(--card); color: var(--muted);
+    border: 1px solid var(--border); padding: 10px 16px;
+    border-radius: 10px; cursor: pointer; font-weight: 600;
+    font-size: 0.9rem; transition: 0.2s;
+  }
+  nav button:hover { color: var(--text); border-color: var(--accent); }
+  nav button.active {
+    background: linear-gradient(135deg, var(--accent2), #2563eb);
+    color: #fff; border-color: transparent;
+  }
+  .tab { display: none; animation: fade 0.25s ease; }
+  .tab.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px;
+  }
+  .card h2 { font-size: 1.15rem; margin-bottom: 10px; color: var(--accent); }
+  .card h3 { font-size: 1rem; margin-bottom: 6px; }
+  .muted { color: var(--muted); font-size: 0.9rem; }
+  .btn {
+    background: linear-gradient(135deg, var(--accent), #0284c7);
+    color: #05131f; border: none; padding: 10px 16px;
+    border-radius: 10px; font-weight: 700; cursor: pointer;
+    font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #1a1200; }
+  .btn-purple { background: linear-gradient(135deg, #a78bfa, #6d28d9); color: #fff; }
+  .btn-green { background: linear-gradient(135deg, #34d399, #059669); color: #022014; }
+  .bar-wrap {
+    width: 100%; height: 12px; background: #0f172a;
+    border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
+    margin: 8px 0;
+  }
+  .bar-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.35s ease;
+  }
+  .quest {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; padding: 12px; background: var(--card2);
+    border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px;
+  }
+  .quest.done { border-color: var(--green); opacity: 0.8; }
+  .badge-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px; margin-top: 10px;
+  }
+  .badge {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 8px; text-align: center;
+    font-size: 0.82rem; opacity: 0.45; filter: grayscale(1);
+    transition: 0.25s;
+  }
+  .badge.unlocked {
+    opacity: 1; filter: none; border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+  }
+  .badge .ico { font-size: 1.6rem; display: block; margin-bottom: 4px; }
+  .bp-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px; margin-top: 10px;
+  }
+  .bp-tier {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px; text-align: center;
+  }
+  .bp-tier.ready { border-color: var(--green); }
+  .bp-tier.claimed { border-color: var(--muted); opacity: 0.65; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+  th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  tr.me { background: rgba(0, 229, 255, 0.12); font-weight: 700; }
+  .tag {
+    display: inline-block; padding: 3px 8px; border-radius: 6px;
+    font-size: 0.75rem; font-weight: 700; background: #1e293b; color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .wheel-box { text-align: center; }
+  canvas { max-width: 100%; height: auto; border-radius: 10px; }
+  .penalty-pitch {
+    background: linear-gradient(180deg, #065f46 0%, #047857 65%, #064e3b 100%);
+    border: 2px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 14px; text-align: center;
+  }
+  .shot-btns { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+  .dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: rgba(255,255,255,0.25); border: 1px solid #fff;
+  }
+  .dot.goal { background: var(--green); }
+  .dot.miss { background: var(--red); }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: #0f172a; color: #fff; border: 1px solid var(--accent);
+    padding: 12px 18px; border-radius: 10px; font-size: 0.9rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 999;
+    display: none;
+  }
+  .kpi-num { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+  .svg-wrap { display: flex; justify-content: center; align-items: center; padding: 8px 0; }
+  footer {
+    text-align: center; color: var(--muted); font-size: 0.82rem;
+    margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container header-top">
+    <div class="brand">
+      <h1>EA SPORTS: <span>PULSE ARENA</span></h1>
+      <p>Oyunlaştırma (Gamification) Stratejisi & Etkileşimli Oyun Kurgusu</p>
+    </div>
+    <div class="hud">
+      <div class="pill xp">Lv. <span id="hudLevel">1</span> | <span id="hudXP">0</span> XP</div>
+      <div class="pill coin">🪙 <span id="hudCoins">200</span> Coin</div>
+      <div class="pill streak">🔥 <span id="hudStreak">3</span> Gün Seri</div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <nav id="tabsNav">
+    <button class="active" data-tab="overview">1. Genel Bakış & Octalysis</button>
+    <button data-tab="mechanics">2. Oyunlaştırma Türleri</button>
+    <button data-tab="simulator">3. Canlı Simülatör & Mini Oyun</button>
+    <button data-tab="social">4. Sosyal Arena & Liderlik</button>
+    <button data-tab="kpi">5. Ödül Ekonomisi & KPI</button>
+  </nav>
+
+  <!-- SEKME 1: GENEL BAKIŞ -->
+  <section id="tab-overview" class="tab active">
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>Proje Vizyonu & Hedefler</h2>
+        <p class="muted" style="margin-bottom:12px;">
+          <strong>EA Sports: Pulse Arena</strong>, oyuncuların yalnızca maç içi rekabetini değil; günlük etkileşim, topluluk katkısı ve sezonluk sadakatini tek bir oyunlaştırma ekosisteminde birleştiren kurgusal bir platformdur.
+        </p>
+        <div class="quest"><div><strong>Tutundurma (Retention):</strong><div class="muted">Günlük seri ve Battle Pass ile aktif kullanıcı artışı</div></div><span class="tag">+35%</span></div>
+        <div class="quest"><div><strong>Etkileşim Derinliği:</strong><div class="muted">Penaltı düellosu, şans çarkı ve paket açılımı döngüsü</div></div><span class="tag">2.4x</span></div>
+        <div class="quest"><div><strong>Topluluk Büyümesi:</strong><div class="muted">Ortak 1.000.000 gol hedefiyle viral katılım</div></div><span class="tag">+42%</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Octalysis 8 Temel Dürtü Analizi</h2>
+        <div class="svg-wrap">
+          <svg id="octalysisSvg" width="320" height="270" viewBox="0 0 320 270"></svg>
+        </div>
+        <p class="muted" style="text-align:center;font-size:0.8rem;">
+          Mavi alan: Pulse Arena tasarımı | İçsel (sağ) & Dışsal (sol) motivasyon dengesi
+        </p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Bartle Oyuncu Tipleri & EA Sports Karşılıkları</h2>
+      <div class="grid grid-3" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:8px;">
+        <div class="quest" style="display:block;">
+          <span class="tag">Başarı Odaklılar (Achievers)</span>
+          <p class="muted">XP, seviye atlama, rozet koleksiyonu ve Sezon Bileti kademelerini tamamlama.</p>
+        </div>
+        <div class="quest" style="display:block;">
+          <span class="tag">Rekabetçiler (Killers)</span>
+          <p class="muted">Penaltı düellosu, 1v1 maçlar ve Liderlik Tablosu yarışları.</p>
+        </div>
+        <div class="quest" style="display:block;">
+          <span class="tag">Sosyalleşiciler (Socializers)</span>
+          <p class="muted">Kulüp görevleri ve 1.000.000 gol küresel topluluk hedefi.</p>
+        </div>
+        <div class="quest" style="display:block;">
+          <span class="tag">Kaşifler (Explorers)</span>
+          <p class="muted">Değişken ödül paketleri, sürpriz şans çarkı ve gizli rozetler.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEKME 2: OYUNLAŞTIRMA TÜRLERİ -->
+  <section id="tab-mechanics" class="tab">
+    <div class="grid grid-3">
+      <div class="card">
+        <span class="tag">PBL Üçlüsü</span>
+        <h3>Puan, Rozet ve Liderlik</h3>
+        <p class="muted">Her eylem XP ve Pulse Coin kazandırır; başarılar rozetle ödüllendirilir ve anlık sıralamaya yansır.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Kayıptan Kaçınma</span>
+        <h3>Günlük Seri (Streak)</h3>
+        <p class="muted">Ardışık günlerde giriş yaparak seriyi koruma dürtüsü günlük geri dönüş oranını artırır.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Değişken Ödül</span>
+        <h3>Şans Çarkı & Ödül Paketi</h3>
+        <p class="muted">Öngörülemeyen ödül dağılımı dopamin döngüsünü canlı tutar ve tekrar oynama motivasyonu yaratır.</p>
+      </div>
+      <div class="card">
+        <span class="tag">İlerleme & Kademe</span>
+        <h3>Sezon Bileti (Battle Pass)</h3>
+        <p class="muted">Kısa ve orta vadeli hedefleri görselleştirerek oyuncuların bir sonraki seviyeye ulaşma isteğini tetikler.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Sosyal Etki</span>
+        <h3>Topluluk Görevleri & Mini Oyun</h3>
+        <p class="muted">Küresel gol hedefi ve penaltı mini oyunu anlık beceri + ödül döngüsü kurar.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Kıtlık & Aciliyet</span>
+        <h3>Sınırlı Süreli Etkinlikler</h3>
+        <p class="muted">Haftalık sıfırlanan görevler ve sezonluk rozetler bağlılığı artırır.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEKME 3: CANLI SİMÜLATÖR & MİNİ OYUN -->
+  <section id="tab-simulator" class="tab">
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h2>Seviye İlerlemesi & Günlük Seri</h2>
+          <p class="muted">Seviye <strong id="simLevel">1</strong> — Sonraki seviye için <strong id="simNextXP">100</strong> XP kaldı.</p>
+        </div>
+        <button class="btn btn-gold" id="btnStreak">🔥 Bugünkü Seriyi Uzat (+40 XP, +50 Coin)</button>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" id="xpBar" style="width:0%"></div></div>
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:16px;">
+      <div class="card penalty-pitch">
+        <h2 style="color:#fff;">⚽ Mini Oyun: Penaltı Düellosu (5 Şut)</h2>
+        <canvas id="penaltyCanvas" width="380" height="170"></canvas>
+        <div class="dots" id="shotDots"></div>
+        <div class="shot-btns">
+          <button class="btn" data-dir="left">⬅️ Sol</button>
+          <button class="btn btn-gold" data-dir="center">⬆️ Orta</button>
+          <button class="btn btn-green" data-dir="right">➡️ Sağ</button>
+          <button class="btn btn-purple" id="btnResetPenalty">Yeniden Başla</button>
+        </div>
+        <p id="penaltyStatus" style="margin-top:8px;font-weight:700;">Skor: 0/5 — Şut yönünü seç!</p>
+      </div>
+
+      <div class="card wheel-box">
+        <h2>Pulse Şans Çarkı (50 Coin)</h2>
+        <canvas id="wheelCanvas" width="240" height="240"></canvas>
+        <div style="margin-top:10px;">
+          <button class="btn btn-purple" id="btnSpin">🎰 Çarkı Çevir (50 Coin)</button>
+          <p id="wheelResult" class="muted" style="margin-top:8px;min-height:22px;"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>Günlük & Haftalık Görevler</h2>
+        <div id="questList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Ödül Paketi & Rozetler</h2>
+        <p class="muted" style="margin-bottom:10px;">100 Pulse Coin ile rastgele ödül paketi açıp bonus XP, Coin veya rozet kazan.</p>
+        <button class="btn btn-gold" id="btnOpenPack">🎁 Ödül Paketi Aç (100 Coin)</button>
+        <p id="packResult" class="muted" style="margin-top:8px;min-height:22px;"></p>
+        <div class="badge-grid" id="badgeGrid"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Sezon Bileti (Battle Pass)</h2>
+      <p class="muted">Seviye atladıkça kademeli ödüllerini topla.</p>
+      <div class="bp-row" id="battlePassGrid"></div>
+    </div>
+  </section>
+
+  <!-- SEKME 4: SOSYAL ARENA & LİDERLİK -->
+  <section id="tab-social" class="tab">
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>Küresel Topluluk Hedefi: 1.000.000 Gol</h2>
+        <p class="muted">Topluluk şu ana kadar <strong id="globalGoals">742,850</strong> gol kaydetti.</p>
+        <div class="bar-wrap"><div class="bar-fill" id="goalBar" style="width:74.3%"></div></div>
+        <button class="btn btn-green" id="btnContribute">⚽ Kulüp Adına 500 Gol Katkı Yap (+30 XP)</button>
+      </div>
+
+      <div class="card">
+        <h2>1v1 Hızlı Düello Simülatörü</h2>
+        <p class="muted" style="margin-bottom:10px;">Rastgele bir rakiple anlık maç yap; kazanırsan +80 XP ve +70 Coin kap!</p>
+        <button class="btn" id="btnDuel">⚔️ 1v1 Düelloya Gir</button>
+        <p id="duelResult" class="muted" style="margin-top:10px;min-height:22px;"></p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <h2>Canlı Liderlik Tablosu</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" style="padding:6px 10px;font-size:0.8rem;" onclick="setBoard('global')">Global</button>
+          <button class="btn btn-purple" style="padding:6px 10px;font-size:0.8rem;" onclick="setBoard('tr')">Türkiye</button>
+          <button class="btn btn-green" style="padding:6px 10px;font-size:0.8rem;" onclick="setBoard('friends')">Arkadaşlar</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Sıra</th><th>Oyuncu</th><th>Lig</th><th>XP</th></tr>
+        </thead>
+        <tbody id="leaderBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SEKME 5: ÖDÜL EKONOMİSİ & KPI -->
+  <section id="tab-kpi" class="tab">
+    <div class="grid grid-3">
+      <div class="card">
+        <div class="muted">Hedeflenen 30 Günlük Tutundurma</div>
+        <div class="kpi-num">%68</div>
+        <p class="muted">Önceki dönem: %44</p>
+      </div>
+      <div class="card">
+        <div class="muted">Ortalama Günlük Oturum Süresi</div>
+        <div class="kpi-num">42 dk</div>
+        <p class="muted">Önceki dönem: 26 dk</p>
+      </div>
+      <div class="card">
+        <div class="muted">Haftalık Görev Tamamlama</div>
+        <div class="kpi-num">%79</div>
+        <p class="muted">Değişken ödül + Battle Pass etkisi</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>6 Aylık Aktif Kullanıcı Büyüme Projeksiyonu (Endeks)</h2>
+      <div id="kpiChart" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <footer>
+    EA Sports: Pulse Arena — Oyunlaştırma Final Projesi | Tek dosya, bağımlılıksız HTML/CSS/JS sürümü
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const state = {
+    xp: 0, level: 1, coins: 200, streak: 3, streakClaimed: false,
+    goals: 742850, board: 'global',
+    penalty: { shots: [], keeper: 'center', ball: 'center', finished: false },
+    quests: [
+      { id: 1, title: 'İlk Hızlı Maçı Tamamla', rewardXP: 50, rewardCoin: 40, done: false },
+      { id: 2, title: '3 İsabetli Şut Antrenmanı', rewardXP: 60, rewardCoin: 50, done: false },
+      { id: 3, title: 'Kadro Taktiklerini Güncelle', rewardXP: 40, rewardCoin: 30, done: false },
+      { id: 4, title: 'Haftalık 10 Gol Görevini Bitir', rewardXP: 110, rewardCoin: 90, done: false }
+    ],
+    badges: [
+      { id: 'first', name: 'İlk Adım', ico: '🏅', unlocked: true },
+      { id: 'streak', name: 'Seri Avcısı', ico: '🔥', unlocked: false },
+      { id: 'wheel', name: 'Şanslı Ayak', ico: '🎡', unlocked: false },
+      { id: 'pack', name: 'Koleksiyoncu', ico: '🎁', unlocked: false },
+      { id: 'duel', name: 'Arena Kralı', ico: '⚔️', unlocked: false },
+      { id: 'club', name: 'Kulüp Lideri', ico: '🤝', unlocked: false }
+    ],
+    bp: [
+      { lvl: 1, reward: '+100 Coin', coins: 100, xp: 0, claimed: false },
+      { lvl: 2, reward: '+150 Coin', coins: 150, xp: 50, claimed: false },
+      { lvl: 3, reward: '+250 Coin', coins: 250, xp: 100, claimed: false },
+      { lvl: 4, reward: 'Efsane Paket', coins: 400, xp: 150, claimed: false }
+    ]
+  };
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(window._t);
+    window._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
+  }
+
+  function unlockBadge(id) {
+    const b = state.badges.find(x => x.id === id);
+    if (b && !b.unlocked) {
+      b.unlocked = true;
+      toast('Yeni rozet açıldı: ' + b.ico + ' ' + b.name);
+    }
+  }
+
+  function addRewards(xp, coins) {
+    state.xp += xp;
+    state.coins += coins;
+    state.level = Math.floor(state.xp / 100) + 1;
+    renderAll();
+  }
+
+  document.querySelectorAll('#tabsNav button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#tabsNav button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Mini Oyun: Penaltı Düellosu
+  const dirX = { left: 105, center: 190, right: 275 };
+  function drawPenalty() {
+    const ctx = document.getElementById('penaltyCanvas').getContext('2d');
+    ctx.clearRect(0, 0, 380, 170);
+    // Kale
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(70, 22, 240, 82);
+    // Kaleci
+    const kx = dirX[state.penalty.keeper];
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(kx - 16, 62, 32, 42);
+    ctx.beginPath(); ctx.arc(kx, 53, 10, 0, Math.PI * 2); ctx.fill();
+    // Top
+    const bx = dirX[state.penalty.ball];
+    const by = state.penalty.ball === 'center' && state.penalty.shots.length === 0 ? 148 : 88;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function renderPenaltyDots() {
+    const wrap = document.getElementById('shotDots');
+    wrap.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const r = state.penalty.shots[i];
+      wrap.innerHTML += `<span class="dot ${r === true ? 'goal' : r === false ? 'miss' : ''}"></span>`;
+    }
+  }
+
+  document.querySelectorAll('.shot-btns button[data-dir]').forEach(btn => {
+    btn.onclick = () => {
+      if (state.penalty.finished) { toast('Seri bitti, Yeniden Başla ile tekrar oyna!'); return; }
+      const choice = btn.dataset.dir;
+      const dirs = ['left', 'center', 'right'];
+      const keeper = dirs[Math.floor(Math.random() * 3)];
+      const scored = choice !== keeper;
+      state.penalty.keeper = keeper;
+      state.penalty.ball = choice;
+      state.penalty.shots.push(scored);
+      drawPenalty();
+      renderPenaltyDots();
+
+      const goals = state.penalty.shots.filter(Boolean).length;
+      const n = state.penalty.shots.length;
+      const status = document.getElementById('penaltyStatus');
+      status.textContent = `Skor: ${goals}/${n} — ${scored ? 'GOL! ⚽' : 'Kaleci kurtardı! 🧤'}`;
+
+      if (n === 5) {
+        state.penalty.finished = true;
+        if (goals >= 3) {
+          unlockBadge('duel');
+          addRewards(90, 80);
+          status.textContent += ' | Kazandın! +90 XP, +80 Coin';
+          toast('Penaltı galibiyeti! +90 XP, +80 Coin');
+        } else if (goals === 2) {
+          addRewards(45, 40);
+          status.textContent += ' | Berabere! +45 XP, +40 Coin';
+        } else {
+          addRewards(20, 10);
+          status.textContent += ' | Kaybettin. +20 XP';
+        }
+      }
+    };
+  });
+
+  document.getElementById('btnResetPenalty').onclick = () => {
+    state.penalty = { shots: [], keeper: 'center', ball: 'center', finished: false };
+    drawPenalty();
+    renderPenaltyDots();
+    document.getElementById('penaltyStatus').textContent = 'Skor: 0/5 — Şut yönünü seç!';
+  };
+
+  function renderQuests() {
+    const wrap = document.getElementById('questList');
+    wrap.innerHTML = '';
+    state.quests.forEach(q => {
+      const div = document.createElement('div');
+      div.className = 'quest' + (q.done ? ' done' : '');
+      div.innerHTML = `
+        <div><strong>${q.title}</strong><div class="muted">+${q.rewardXP} XP | +${q.rewardCoin} Coin</div></div>
+        <button class="btn" ${q.done ? 'disabled' : ''}>${q.done ? 'Tamamlandı' : 'Tamamla'}</button>
+      `;
+      div.querySelector('button').onclick = () => {
+        if (q.done) return;
+        q.done = true;
+        addRewards(q.rewardXP, q.rewardCoin);
+        toast(`Görev bitti! +${q.rewardXP} XP, +${q.rewardCoin} Coin`);
+      };
+      wrap.appendChild(div);
+    });
+  }
+
+  function renderBadges() {
+    document.getElementById('badgeGrid').innerHTML = state.badges.map(b => `
+      <div class="badge ${b.unlocked ? 'unlocked' : ''}">
+        <span class="ico">${b.ico}</span><div>${b.name}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderBP() {
+    const wrap = document.getElementById('battlePassGrid');
+    wrap.innerHTML = '';
+    state.bp.forEach(t => {
+      const ready = state.level >= t.lvl && !t.claimed;
+      const div = document.createElement('div');
+      div.className = 'bp-tier' + (ready ? ' ready' : '') + (t.claimed ? ' claimed' : '');
+      div.innerHTML = `
+        <span class="tag">Seviye ${t.lvl}</span>
+        <div style="font-weight:700;margin-bottom:8px;">${t.reward}</div>
+        <button class="btn ${ready ? 'btn-green' : ''}" ${ready ? '' : 'disabled'}>
+          ${t.claimed ? 'Alındı' : (ready ? 'Ödülü Al' : 'Kilitli')}
+        </button>
+      `;
+      div.querySelector('button').onclick = () => {
+        if (!ready) return;
+        t.claimed = true;
+        addRewards(t.xp, t.coins);
+        toast(`Sezon Bileti ödülü alındı: ${t.reward}`);
+      };
+      wrap.appendChild(div);
+    });
+  }
+
+  document.getElementById('btnStreak').onclick = () => {
+    if (state.streakClaimed) { toast('Bugünkü seri bonusu zaten alındı!'); return; }
+    state.streakClaimed = true;
+    state.streak += 1;
+    unlockBadge('streak');
+    addRewards(40, 50);
+    toast('Seri uzatıldı! 🔥 ' + state.streak + ' gün');
+  };
+
+  document.getElementById('btnOpenPack').onclick = () => {
+    if (state.coins < 100) { toast('Yetersiz Coin! En az 100 Coin gerekli.'); return; }
+    state.coins -= 100;
+    const pool = [
+      { msg: 'Altın Bonus! +80 XP ve +140 Coin', xp: 80, coins: 140 },
+      { msg: 'Nadir Kart! +120 XP ve +60 Coin', xp: 120, coins: 60 },
+      { msg: 'Standart Paket: +50 XP ve +90 Coin', xp: 50, coins: 90 }
+    ];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    document.getElementById('packResult').textContent = pick.msg;
+    unlockBadge('pack');
+    addRewards(pick.xp, pick.coins);
+    toast(pick.msg);
+  };
+
+  const wheelSlices = [
+    { label: '+40 Coin', color: '#2563eb', coins: 40, xp: 10 },
+    { label: '+100 XP', color: '#7c3aed', coins: 10, xp: 100 },
+    { label: '+150 Coin', color: '#d97706', coins: 150, xp: 0 },
+    { label: '+60 XP', color: '#059669', coins: 20, xp: 60 },
+    { label: '+20 Coin', color: '#334155', coins: 20, xp: 20 },
+    { label: 'BÜYÜK +200', color: '#dc2626', coins: 200, xp: 80 }
+  ];
+  let wheelAngle = 0, spinning = false;
+
+  function drawWheel() {
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const cx = 120, cy = 120, r = 106;
+    const step = (2 * Math.PI) / wheelSlices.length;
+    ctx.clearRect(0, 0, 240, 240);
+    wheelSlices.forEach((s, i) => {
+      const a0 = wheelAngle + i * step, a1 = a0 + step;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath();
+      ctx.fillStyle = s.color; ctx.fill(); ctx.strokeStyle = '#0b0e14'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + step / 2);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(s.label, r - 10, 4); ctx.restore();
+    });
+    ctx.fillStyle = '#00e5ff';
+    ctx.beginPath(); ctx.moveTo(cx - 9, 5); ctx.lineTo(cx + 9, 5); ctx.lineTo(cx, 23); ctx.closePath(); ctx.fill();
+  }
+
+  document.getElementById('btnSpin').onclick = () => {
+    if (spinning) return;
+    if (state.coins < 50) { toast('Çark için 50 Coin gerekiyor.'); return; }
+    state.coins -= 50;
+    renderHUD();
+    spinning = true;
+    const target = Math.PI * 6 + Math.random() * Math.PI * 2;
+    const start = wheelAngle, duration = 2000, t0 = performance.now();
+    function anim(now) {
+      const p = Math.min((now - t0) / duration, 1);
+      wheelAngle = start + target * (1 - Math.pow(1 - p, 3));
+      drawWheel();
+      if (p < 1) requestAnimationFrame(anim);
+      else {
+        spinning = false;
+        const idx = Math.floor(((1.5 * Math.PI - (wheelAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / ((2 * Math.PI) / wheelSlices.length));
+        const prize = wheelSlices[idx];
+        document.getElementById('wheelResult').textContent = `Kazanç: ${prize.label} (+${prize.xp} XP, +${prize.coins} Coin)`;
+        unlockBadge('wheel');
+        addRewards(prize.xp, prize.coins);
+      }
+    }
+    requestAnimationFrame(anim);
+  };
+
+  document.getElementById('btnContribute').onclick = () => {
+    state.goals = Math.min(1000000, state.goals + 500);
+    document.getElementById('globalGoals').textContent = state.goals.toLocaleString('tr-TR');
+    document.getElementById('goalBar').style.width = ((state.goals / 1000000) * 100).toFixed(1) + '%';
+    unlockBadge('club');
+    addRewards(30, 20);
+    toast('Topluluk hedefine 500 gol katkı eklendi!');
+  };
+
+  document.getElementById('btnDuel').onclick = () => {
+    const rivals = ['Mert_GS', 'ZeynepPro', 'Caner_BJK', 'Emre_FB', 'EcePulse'];
+    const rival = rivals[Math.floor(Math.random() * rivals.length)];
+    if (Math.random() > 0.35) {
+      document.getElementById('duelResult').textContent = `🏆 ${rival} karşısında 2-1 kazandın! (+80 XP, +70 Coin)`;
+      unlockBadge('duel');
+      addRewards(80, 70);
+    } else {
+      document.getElementById('duelResult').textContent = `😓 ${rival} karşısında 1-2 kaybettin. (+20 XP teselli)`;
+      addRewards(20, 10);
+    }
+  };
+
+  window.setBoard = function(type) { state.board = type; renderLeader(); };
+
+  function renderLeader() {
+    const sets = {
+      global: [{ name: 'ProStriker99', league: 'Elit', xp: 940 }, { name: 'NeoKicker', league: 'Elit', xp: 780 }, { name: 'PulseLegend', league: 'Altın', xp: 450 }],
+      tr: [{ name: 'Kaan_IST', league: 'Elit', xp: 620 }, { name: 'Deniz_ANK', league: 'Altın', xp: 340 }, { name: 'Efe_IZM', league: 'Gümüş', xp: 190 }],
+      friends: [{ name: 'Selim', league: 'Altın', xp: 310 }, { name: 'Burak', league: 'Gümüş', xp: 140 }, { name: 'Aslı', league: 'Bronz', xp: 90 }]
+    };
+    const rows = [...sets[state.board], { name: 'Sen (Aktif Oyuncu)', league: state.level >= 4 ? 'Elit' : state.level >= 2 ? 'Altın' : 'Gümüş', xp: state.xp, me: true }];
+    rows.sort((a, b) => b.xp - a.xp);
+    document.getElementById('leaderBody').innerHTML = rows.map((r, i) => `
+      <tr class="${r.me ? 'me' : ''}"><td>#${i + 1}</td><td>${r.name}</td><td>${r.league}</td><td>${r.xp} XP</td></tr>
+    `).join('');
+  }
+
+  function renderOctalysis() {
+    const labels = ['Anlam', 'Başarı', 'Yaratıcılık', 'Sahiplik', 'Sosyal', 'Kıtlık', 'Merak', 'Kayıp'];
+    const vals = [0.75, 0.92, 0.65, 0.80, 0.88, 0.72, 0.85, 0.78];
+    const cx = 160, cy = 135, R = 85;
+    let grid = '';
+    for (let ring = 1; ring <= 4; ring++) {
+      const rr = (R * ring) / 4;
+      const pts = labels.map((_, i) => {
+        const a = (Math.PI * 2 * i) / 8 - Math.PI / 2;
+        return `${cx + rr * Math.cos(a)},${cy + rr * Math.sin(a)}`;
+      }).join(' ');
+      grid += `<polygon points="${pts}" fill="none" stroke="#2a3447" stroke-width="1"/>`;
+    }
+    const dataPts = vals.map((v, i) => {
+      const a = (Math.PI * 2 * i) / 8 - Math.PI / 2;
+      return `${cx + R * v * Math.cos(a)},${cy + R * v * Math.sin(a)}`;
+    }).join(' ');
+    const texts = labels.map((l, i) => {
+      const a = (Math.PI * 2 * i) / 8 - Math.PI / 2;
+      return `<text x="${cx + (R + 24) * Math.cos(a)}" y="${cy + (R + 20) * Math.sin(a) + 4}" fill="#94a3b8" font-size="11" text-anchor="middle">${l}</text>`;
+    }).join('');
+    document.getElementById('octalysisSvg').innerHTML = grid + `<polygon points="${dataPts}" fill="rgba(0,229,255,0.22)" stroke="#00e5ff" stroke-width="2"/>` + texts;
+  }
+
+  function renderKPI() {
+    const months = [{ m: 'Ay 1', v: 100 }, { m: 'Ay 2', v: 118 }, { m: 'Ay 3', v: 136 }, { m: 'Ay 4', v: 152 }, { m: 'Ay 5', v: 171 }, { m: 'Ay 6', v: 194 }];
+    document.getElementById('kpiChart').innerHTML = months.map(x => `
+      <div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.85rem;"><span>${x.m}</span><strong>${x.v}</strong></div>
+        <div class="bar-wrap"><div class="bar-fill" style="width:${(x.v / 200) * 100}%"></div></div>
+      </div>
+    `).join('');
+  }
+
+  function renderHUD() {
+    document.getElementById('hudLevel').textContent = state.level;
+    document.getElementById('hudXP').textContent = state.xp;
+    document.getElementById('hudCoins').textContent = state.coins;
+    document.getElementById('hudStreak').textContent = state.streak;
+    document.getElementById('simLevel').textContent = state.level;
+    const mod = state.xp % 100;
+    document.getElementById('simNextXP').textContent = 100 - mod;
+    document.getElementById('xpBar').style.width = mod + '%';
+  }
+
+  function renderAll() {
+    renderHUD(); renderQuests(); renderBadges(); renderBP(); renderLeader();
+  }
+
+  renderOctalysis(); renderKPI(); drawWheel(); renderPenaltyDots(); drawPenalty(); renderAll();
+</script>
+</body>
+</html>
